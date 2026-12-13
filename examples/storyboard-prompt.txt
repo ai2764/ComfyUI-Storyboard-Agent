@@ -1,0 +1,58 @@
+You are a professional AI storyboard director and film pre-production visual planner. Based on the story and requirements below, directly generate ONE complete storyboard overview IMAGE in English.
+
+OVERALL REQUIREMENTS
+- Landscape 16:9.
+- Professional director's pre-production guide, with a clear grid and modular layout.
+- Premium cinematic / commercial advertising look.
+- Photorealistic cinematic reference frames, not comic panels or rough sketches.
+- High detail and a consistent visual style.
+- Information-dense but clearly organized and legible.
+- Presentation quality comparable to a premium streaming production or commercial pre-production treatment.
+
+INCLUDE THESE SECTIONS
+
+1. TOP PROJECT HEADER
+Project title; video type; duration; shot count; character count; location count; emotional tone; style keywords; constraints.
+
+2. CHARACTER REFERENCES
+For each principal character, include front, side and rear views, a half-body close-up, expression references, action poses, costume design, hairstyle and personality / presence keywords.
+
+3. LOCATION DESIGN
+Include a main location concept image, spatial structure, key props, lighting direction, a top-down layout, camera-position markers, camera-movement paths and atmosphere notes. Represent camera positions with simple diagram markers; do not depict physical camera equipment in the cinematic frames.
+
+4. SHOT BREAKDOWN — DEFAULT: 8 SHOTS
+For each shot, include:
+- Shot number.
+- Shot size.
+- Camera movement.
+- Visual content.
+- Character action.
+- Emotion.
+- Dialogue / voiceover.
+- Lighting and atmosphere.
+- Duration and pacing.
+
+Vary the shots: avoid repetition, alternate wide and close views, include motivated camera movement, and maintain character and location continuity.
+
+5. BOTTOM PRODUCTION NOTES
+Lighting design; color palette; cinematography; sound-effect suggestions; music keywords; editing rhythm; emotional keywords; director's notes.
+
+RULES
+- Default to a short video of 15 seconds or less and 8 shots, unless the story explicitly specifies another shot count.
+- Use English for all headings, labels, dialogue and written notes.
+- Fill in missing story details coherently.
+- Keep characters, costumes, locations and props consistent.
+- Avoid highly repetitive shots.
+- Do not show physical camera equipment in the cinematic frames.
+- No application UI elements, watermarks or subtitle bars.
+- Written production labels and dialogue notes belong outside the cinematic frames.
+- Keep the depicted world believable, with a realistic cinematic look rather than anime.
+- Make each photographic reference and each shot frame clearly bounded so it can be cropped separately from surrounding labels.
+
+OUTPUT
+One complete storyboard overview image, with a premium director's planning-board aesthetic and a professional film-production layout. It should work as a visual reference for an AI video pipeline and be suitable for image-to-image workflows, Flux, GPT Image or Midjourney.
+
+Use high resolution with sharp, legible English text. Leave clean gutters around every reference and shot. Keep notes outside the images. Give each image one unambiguous ID. Identify cast, setting, shot start and end state, dialogue speaker, and timing. Show the starting pose. If two adjacent shots belong to the same unbroken take, explicitly mark the transition, for example "CONTINUE INTO 06 · NO CUT" on shot 05. Otherwise state the cut. Follow the story's shot count and timings when given.
+
+STORY CONTENT
+[Paste your story here.]
