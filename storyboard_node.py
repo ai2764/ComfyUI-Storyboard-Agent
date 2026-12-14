@@ -10,7 +10,7 @@ except ImportError:
 
 DEFAULT_STATE=json.dumps({'version':1,'project_id':'','shot_id':'','backend':'comfyui','config':{
     'base_url':'http://127.0.0.1:1234/v1','vision_model':'local-vision-model','text_model':'local-vision-model',
-    'api_key_env':'','timeout_s':600},'tela_url':'http://127.0.0.1:8765','seed':42})
+    'api_key_env':'','timeout_s':600,'unload_before_generation':False},'tela_url':'http://127.0.0.1:8765','seed':42})
 
 
 class StoryboardAgentWorkspace:

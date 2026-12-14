@@ -3,7 +3,7 @@ import { api } from "../../scripts/api.js";
 import { keyframeInputFor, organizeWorkflowIO, styleWorkflowIOGroups } from "./storyboard-layout.js";
 
 const BASE = "/shot-workspace/storyboards";
-const DEFAULT = {version:1,project_id:"",shot_id:"",backend:"comfyui",config:{base_url:"http://127.0.0.1:1234/v1",vision_model:"local-vision-model",text_model:"local-vision-model",api_key_env:"",timeout_s:600},tela_url:"http://127.0.0.1:8765",seed:42,drafts:{}};
+const DEFAULT = {version:1,project_id:"",shot_id:"",backend:"comfyui",config:{base_url:"http://127.0.0.1:1234/v1",vision_model:"local-vision-model",text_model:"local-vision-model",api_key_env:"",timeout_s:600,unload_before_generation:false},tela_url:"http://127.0.0.1:8765",seed:42,drafts:{}};
 const roles = {character:"Character",scene:"Location",prop:"Prop",shot:"Shot"};
 function keyframeDefaults(source){
   const instructions=source?.reference_kind==="multi_view"
@@ -46,6 +46,11 @@ export function mountStoryboard(node,widget) {
   async function operation(suffix,body={}){project.operation=await request(path(suffix),body);await refresh();}
   async function generate(suffix,autoWrite=false){
     if(Object.keys(state.drafts).length)throw Error("Save shot edits before generating.");
+    const saved=project.settings.agent||{};
+    const offload=state.config.unload_before_generation===true;
+    if(offload!==(saved.unload_before_generation===true) ||
+       (offload && ["base_url","text_model","vision_model","api_key_env"].some(k=>(state.config[k]||"")!==(saved[k]||""))))
+      throw Error("Save connection in Import → Settings → Model connection before generating.");
     const body={backend:backend()};
     if(autoWrite)body.auto_write=true;
     if(backend()==="comfyui"){
@@ -186,6 +191,14 @@ export function mountStoryboard(node,widget) {
     field(connection,"API key environment variable",state.config.api_key_env,v=>{state.config.api_key_env=v;persist();});
     field(connection,"Request timeout / seconds",state.config.timeout_s,v=>{state.config.timeout_s=v;persist();},{type:"number"});
     if(backend()==="tela"){field(connection,"tela URL",state.tela_url,v=>{state.tela_url=v;persist();});field(connection,"tela seed",state.seed,v=>{state.seed=v;persist();},{type:"number"});}
+    const unloadLabel=el("label","sba-field");
+    const unload=el("input");unload.type="checkbox";unload.style.cssText="width:16px;height:16px;flex:none";
+    unload.checked=state.config.unload_before_generation===true;
+    unload.onchange=()=>{state.config.unload_before_generation=unload.checked;persist();};
+    unloadLabel.style.cssText="display:flex;flex-direction:row;align-items:center;gap:8px";
+    unloadLabel.title="LM Studio only. Run all shots prepares all prompts before unloading the configured models once.";
+    unloadLabel.append(unload,el("span","","Unload LLM before video generation"));
+    connection.append(unloadLabel);
     const conn=actions(connection);conn.append(button("Test vision connection",()=>run(async()=>{const r=await request(BASE+"/test-connection",{config:state.config});if(!r.response?.trim())throw Error("The vision model returned an empty response.");visionReply="Vision model replied - "+r.response.trim();}),busy()),button("Save connection",()=>run(async()=>{if(project)adopt(await request(path(),{revision:project.revision,settings:{agent:state.config,tela_url:state.tela_url,seed:state.seed}},"PATCH"));visionReply="Connection saved";}),busy()));
     const restore=el("details","sba-settings");restore.append(el("summary","","Load existing project"));let restoreId=state.project_id;
     field(restore,"Project ID",restoreId,v=>restoreId=v);restore.append(button("Load project",()=>run(async()=>{const p=await request(`${BASE}/${restoreId.trim()}`);state.config=p.settings.agent||state.config;state.tela_url=p.settings.tela_url||state.tela_url;state.seed=p.settings.seed??state.seed;state.drafts={};adopt(p);schedule();}),busy()));settings.append(restore);

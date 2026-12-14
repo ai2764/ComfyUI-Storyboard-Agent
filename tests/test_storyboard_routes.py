@@ -115,6 +115,41 @@ class StoryboardRoutesTests(unittest.IsolatedAsyncioTestCase):
             writer.assert_not_called()
             self.assertIsNone(self.store.get(pid)['operation'])
 
+    async def test_unload_after_all_prompts_before_first_render(self):
+        pid,body=self.generation_fixture(2)
+        self.store.mutate(pid,lambda p:p['settings']['agent'].update(unload_before_generation=True))
+        events=[]
+        def write(pid,sid,progress):
+            events.append('write '+sid)
+            self.save_generated_prompt(pid,sid,progress)
+        with patch.object(self.mod.StoryboardAgent,'write',side_effect=write), \
+             patch.object(self.mod,'unload_llm',side_effect=lambda *_:events.append('unload')), \
+             patch.object(self.mod.ComfyRenderer,'render',side_effect=lambda pid,sid,*_:events.append('render '+sid)):
+            for suffix,expected in [
+                ('/shots/SH001/render',['write SH001','unload','render SH001']),
+                ('/render-sequence',['write SH002','unload','render SH001','render SH002'])]:
+                events.clear()
+                response=await self.client.post(f'/shot-workspace/storyboards/{pid}'+suffix,json={**body,'auto_write':True})
+                self.assertEqual(response.status,202,await response.text())
+                op=await self.wait_for_operation(pid)
+                self.assertEqual(op['status'],'completed',op)
+                self.assertEqual(events,expected)
+
+    async def test_failed_unload_stops_batch_and_preserves_prompts(self):
+        pid,body=self.generation_fixture(2)
+        self.store.mutate(pid,lambda p:p['settings']['agent'].update(unload_before_generation=True))
+        with patch.object(self.mod.StoryboardAgent,'write',side_effect=self.save_generated_prompt), \
+             patch.object(self.mod,'unload_llm',side_effect=self.mod.UnloadError('failed')) as unload, \
+             patch.object(self.mod.ComfyRenderer,'render') as renderer:
+            response=await self.client.post(f'/shot-workspace/storyboards/{pid}/render-sequence',json=body)
+            self.assertEqual(response.status,202,await response.text())
+            op=await self.wait_for_operation(pid)
+            self.assertEqual(op['status'],'failed',op)
+            unload.assert_called_once()
+            renderer.assert_not_called()
+            for sid in ('SH001','SH002'):
+                self.store.require_ready(pid,sid)
+
     async def test_run_all_writes_and_renders_in_storyboard_order(self):
         pid,body=self.generation_fixture(2)
         events=[]

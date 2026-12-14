@@ -11,6 +11,7 @@ import urllib.request
 from aiohttp import web
 
 try:
+    from .storyboard_unload import unload_enabled, unload_llm, UnloadError
     from .storyboard_store import StoryboardStore
     from .storyboard_agent import StoryboardAgent
     from .storyboard_runner import TelaRenderer
@@ -19,6 +20,7 @@ try:
     from .storyboard_keyframe_runtime import KeyframeRenderer, prepare_keyframe
     from .storyboard_gpu import GPUReservation, check_other_engines
 except ImportError:
+    from storyboard_unload import unload_enabled, unload_llm, UnloadError
     from storyboard_store import StoryboardStore
     from storyboard_agent import StoryboardAgent
     from storyboard_runner import TelaRenderer
@@ -348,6 +350,9 @@ def register_storyboard_routes(routes=None,store=None,comfy_url=None):
         def work(progress):
             if auto_write:
                 ensure_prompt(pid,sid,project['settings'],progress)
+            config=project['settings'].get('agent',{})
+            if unload_enabled(config):
+                unload_llm(config,progress)
             if backend=='comfyui':
                 return renderer.render(pid,sid,workflow['prompt'],workflow['node_id'],progress)
             return renderer.render(pid,sid,progress)
@@ -370,6 +375,14 @@ def register_storyboard_routes(routes=None,store=None,comfy_url=None):
         frozen_revision=project['revision'];ids=[s['id'] for s in project['shots']]
         def work(progress):
             failures=[]
+            config=project['settings'].get('agent',{})
+            prewrite=unload_enabled(config)
+            unload_pending=prewrite
+            if prewrite:
+                for index,sid in enumerate(ids,1):
+                    if store.get(pid)['revision']!=frozen_revision:
+                        raise ValueError('Project changed while preparing prompts.')
+                    ensure_prompt(pid,sid,project['settings'],lambda detail:progress(f'{index}/{len(ids)} · {detail}'))
             for index,sid in enumerate(ids,1):
                 current=store.get(pid)
                 if current['revision']!=frozen_revision:raise ValueError('Project changed during sequence generation. Remaining shots stopped.')
@@ -377,7 +390,7 @@ def register_storyboard_routes(routes=None,store=None,comfy_url=None):
                     progress(f'{index}/{len(ids)} · {detail}')
                 try:
                     check_continuation(store.find_shot(current,sid),backend)
-                    shot=ensure_prompt(pid,sid,project['settings'],shot_progress)
+                    shot=store.require_ready(pid,sid) if prewrite else ensure_prompt(pid,sid,project['settings'],shot_progress)
                     basis=store.render_basis(pid,sid)
                     signature=renderer.signature(pid,sid,workflow['prompt'],workflow['node_id']) if backend=='comfyui' else None
                     matching=next((r for r in reversed(shot['runs']) if r['status']=='completed' and r['basis']==basis and r.get('provider')==backend and (backend!='comfyui' or r.get('workflow_signature')==signature)),None)
@@ -385,8 +398,13 @@ def register_storyboard_routes(routes=None,store=None,comfy_url=None):
                     if matching:
                         shot_progress(f'{sid}: using the matching completed take')
                         continue
+                    if unload_pending:
+                        unload_llm(config,shot_progress)
+                        unload_pending=False
                     if backend=='comfyui':renderer.render(pid,sid,workflow['prompt'],workflow['node_id'],shot_progress)
                     else:renderer.render(pid,sid,shot_progress)
+                except UnloadError:
+                    raise
                 except Exception as error:
                     failures.append(f'{sid}: {error}')
                     # Never submit another shot after a timeout/unknown provider outcome.

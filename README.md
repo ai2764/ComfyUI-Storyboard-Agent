@@ -26,6 +26,12 @@ Turn one annotated director’s board into a sequence of H3 clips. The local age
 4. Click **Analyze storyboard**. Look for six shots totaling 23 seconds. Shot 03 starts with an open buckle. The 1672 × 941 reference is embedded in the board. It needs no separate upload. The board also contains Mia, Tao, the stop, the cabin and two states of the bus.
 5. Click **Generate shot** to test a single shot or **Run all shots** to write prompts and render the sequence in order. Use the buttons inside the component. The agent can reuse matching completed takes. In **Results**, click **Assemble film** once all six takes have finished.
 
+## Free VRAM before video generation
+
+If LM Studio and H3 share a GPU, enable **Unload LLM before video generation** under **Import → Settings → Model connection** and click **Save connection**. It defaults to off. Leave it off for shared servers or providers without LM Studio's native model management API.
+
+**Generate shot** prepares the prompt first. **Run all shots** prepares all missing or stale prompts up front, then unloads the configured vision and text models once before the first new render. Reusing all takes skips unloading. Analysis alone keeps the models loaded. If unloading fails, video generation stops and the prepared prompts stay saved. Enable automatic loading in LM Studio or reload the models before the next authoring request.
+
 ## Continuity and optional enhancement
 
 Shots run independently by default. An explicit adjacent no-cut instruction lets the agent select **Motion Context / previous shot**. For this board, Shot 05 says “CONTINUE INTO 06 · NO CUT”. During the Shot 06 request the component adds a temporary Motion Context branch to the connected H3 workflow, reads the preceding clip’s tail and trims the overlap. The saved canvas stays unchanged. The usual prefix is 22 video frames, or 5 for a short source with 5–21 frames. Both shots need the same dimensions. If the extension is unavailable, set the shot to **Independent shot**. A graph with its own prewired context uses **External Workflow** instead.
